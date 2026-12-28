@@ -1,12 +1,55 @@
-# Game Tournament (Spieleturnier)
+<div align="center">
 
-A web app for game nights. Players, teams, games and tournaments are stored permanently in one SQLite file. One laptop runs the app; everyone else opens it on their phone or tablet over the local network and enters results there.
+# 🏆 Game Tournament
 
-- Teams or individual players, one or several rounds per game, or two games played in parallel
-- Points per place, live standings, tie-breakers, a wheel of fortune for the next game or for team draws
-- Pictures for players, teams and tournaments: premade avatars, links to images, or uploads
-- A team library for teams you play with often
-- English and German, with room for more languages; theme, accent colour, text size and more per device
+**Run a whole game night from one laptop. Everyone else follows along and enters results on their phone.**
+
+Teams or solo players · several rounds per game · two games in parallel · live podium · tie-breakers · avatars · English & German
+
+[Features](#features) · [Getting started](#getting-started) · [How scoring works](#how-scoring-works) · [Docs](#documentation)
+
+<img src="docs/images/dashboard.png" alt="Tournament dashboard with a podium of four teams, each with a picture, colour and shape" width="860">
+
+</div>
+
+## Features
+
+| | |
+| --- | --- |
+| 🎲 **Any kind of game** | Finishing order or a number per entrant, one or many rounds, teams or everyone for themselves, or two games side by side. |
+| 📊 **Live standings** | A podium and a full ranking that update on every device every few seconds. Ties share a place. |
+| ➕ **Flexible on the night** | Add games while the tournament runs, play another round if a game was over too fast, and settle a tie for first with a tie-breaker. |
+| 🎡 **Wheel of fortune** | Spin for the next game or to draw teams. Parallel games split teams as evenly as possible. |
+| 🖼️ **Pictures everywhere** | Premade avatars, image links or uploads for players, teams and the tournament itself. |
+| 👥 **Team library** | Save teams you play with often, with name, colour, picture and usual players. |
+| ♿ **Colour-blind friendly** | Every team colour comes with its own shape: circle, square, triangle and more. |
+| 🌍 **Your way** | English and German (more are easy to add), light/dark theme, accent colours, larger text, fewer animations. |
+| 💾 **One file, no cloud** | Everything lives in a single SQLite file. Works with Node.js or Bun, or in Docker. |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/play.png" alt="Entering a round's results"><br><sub><b>Play:</b> enter a round's results per player or team</sub></td>
+    <td width="50%"><img src="docs/images/setup-teams.png" alt="Team setup with pictures, colours and shapes"><br><sub><b>Setup:</b> teams with picture, colour and shape</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/teams.png" alt="Saved team library"><br><sub><b>Teams:</b> a library of saved teams</sub></td>
+    <td><img src="docs/images/picture-dialog.png" alt="Picture chooser with premade avatars"><br><sub><b>Pictures:</b> avatars, links or uploads</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/dashboard-dark.png" alt="Dashboard in dark mode with mint accent"><br><sub><b>Dark mode</b> with a different accent colour</sub></td>
+    <td><img src="docs/images/dashboard-de.png" alt="Dashboard in German"><br><sub><b>Deutsch:</b> switch the language per device</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/settings.png" alt="Settings page"><br><sub><b>Settings:</b> language, theme, text size and more</sub></td>
+    <td align="center">
+      <img src="docs/images/phone-dashboard.png" alt="Dashboard on a phone" width="45%">
+      <img src="docs/images/phone-play.png" alt="Entering results on a phone" width="45%"><br>
+      <sub><b>On the phone:</b> everyone can follow and enter results</sub>
+    </td>
+  </tr>
+</table>
 
 ## Getting started
 

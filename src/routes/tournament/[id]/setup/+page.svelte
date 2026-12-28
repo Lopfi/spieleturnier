@@ -183,10 +183,11 @@
 	.saved { width: auto; max-width: 100%; font-weight: 700; }
 	.teams { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
 	.team { border-radius: 14px; overflow: hidden; background: var(--soft); }
-	.cap { background: var(--c); color: #fff; padding: 8px; display: flex; gap: 6px; align-items: center; }
-	.cap .shape { display: grid; place-items: center; }
-	.cap input { background: transparent; border-color: #fff8; font-weight: 800; color: #fff; }
+	.cap { background: var(--c); color: #fff; padding: 10px 4px 10px 12px; display: flex; gap: 8px; align-items: center; }
+	.cap .shape { display: grid; place-items: center; flex: none; padding-left: 2px; }
+	.cap input { flex: 1; min-width: 0; width: auto; padding-inline: 8px; text-overflow: ellipsis; background: transparent; border-color: #fff8; font-weight: 800; color: #fff; }
 	.cap :global(button:hover) { background: #0003; }
+	.cap > :global(button:last-child) { width: 36px; }
 	.team ul { padding: 4px 12px 10px; }
 	.team li { padding: 2px 0; min-height: 44px; gap: 8px; }
 	.small { min-height: 36px; padding: 4px 12px; font-size: 14px; }

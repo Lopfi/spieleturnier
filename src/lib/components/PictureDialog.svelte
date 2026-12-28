@@ -92,8 +92,8 @@
 	dialog { width: min(560px, calc(100vw - 24px)); }
 	dialog[open] { display: grid; gap: 16px; }
 	.preview { display: flex; gap: 16px; align-items: center; }
-	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; padding: 2px; }
-	.grid button { padding: 3px; min-height: 0; border: 3px solid transparent; border-radius: 50%; }
+	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); grid-auto-rows: 56px; gap: 8px 6px; max-height: 280px; overflow-y: auto; padding: 4px; }
+	.grid button { width: 56px; height: 56px; min-height: 0; padding: 0; justify-self: center; border: 3px solid transparent; border-radius: 50%; }
 	.grid button[aria-selected='true'] { border-color: var(--ink); }
 	.probe { display: none; }
 	.upload { position: relative; justify-self: start; }

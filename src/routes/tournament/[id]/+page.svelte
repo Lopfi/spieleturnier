@@ -50,8 +50,8 @@
 		<div class="cols" role="group" aria-label={L().dashboard.standings}>
 			{#each table as s (s.id)}
 				<div class="col" style:--c={s.color}>
-					{#if prefs.pictures && s.picture}<span class="face"><Avatar picture={s.picture} name={s.name} color={s.color} size={72} /></span>{:else}<Pawn color={s.color} />{/if}
-					<div class="block" style:height="{26 + (44 * Math.max(0, s.points)) / top}%"><span class="num">{fmt(s.points)}</span><b><Mark i={s.mark} light /> {s.name}</b><small>{L().dashboard.place(s.rank)}</small></div>
+					{#if prefs.pictures && s.picture}<span class="face"><Avatar picture={s.picture} name={s.name} color={s.color} size="min(72px, 15vw)" /></span>{:else}<Pawn color={s.color} />{/if}
+					<div class="block" style:height="{26 + (44 * Math.max(0, s.points)) / top}%"><span class="score"><span class="num">{fmt(s.points)}</span><Mark i={s.mark} light size={20} /></span><b>{s.name}</b><small>{L().dashboard.place(s.rank)}</small></div>
 				</div>
 			{/each}
 		</div>
@@ -140,12 +140,13 @@
 <style>
 	.hero { padding-top: clamp(12px, 3vw, 28px); }
 	.hero p { font-size: 18px; margin-top: 8px; }
-	.cols { display: flex; align-items: flex-end; gap: clamp(4px, 1vw, 12px); height: clamp(330px, 52vh, 540px); margin-top: 12px; overflow: auto hidden; }
+	.cols { display: flex; align-items: flex-end; gap: clamp(6px, 1.2vw, 14px); height: clamp(330px, 52vh, 540px); margin-top: 12px; overflow: auto hidden; }
 	.col { flex: 1 0 74px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
 	.col :global(svg) { width: min(76px, 72%); margin: 0 auto -5px; flex: none; }
-	.face { display: block; margin: 0 auto 6px; padding: 4px; border-radius: 50%; background: var(--c); flex: none; }
+	.face { display: block; margin: 0 auto 8px; padding: clamp(2px, 0.6vw, 4px); border-radius: 50%; background: var(--c); flex: none; }
 	.face :global(.av) { display: grid; }
-	.block { background: linear-gradient(90deg, #fff3 0 8px, transparent 8px), var(--c); color: #fff; border-radius: 12px 12px 0 0; padding: 14px 8px 10px 14px; display: flex; flex-direction: column; min-height: 112px; flex: none; transition: height 0.6s ease-out; }
+	.block { background: linear-gradient(90deg, #fff3 0 8px, transparent 8px), var(--c); color: #fff; border-radius: 12px 12px 0 0; padding: 14px 6px 10px 12px; gap: 4px; display: flex; flex-direction: column; min-height: 112px; flex: none; transition: height 0.6s ease-out; }
+	.block .score { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 	.block .num { font-size: clamp(28px, 4.4vw, 52px); }
 	.block b { line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 	.block :global(svg) { width: auto; margin: 0; display: inline; }
