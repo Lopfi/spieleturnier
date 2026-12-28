@@ -1,17 +1,20 @@
 import { getContext, setContext } from 'svelte';
 import type { Ctx } from './rules.ts';
+import { L } from './settings.svelte.ts';
 import { say } from './toast.svelte.ts';
-import type { Game, Player, Tournament, TournamentData } from './types.ts';
+import type { Game, Player, SavedTeam, Tournament, TournamentData } from './types.ts';
 
-interface Loaded { tournament: Tournament; players: Player[]; games: Game[] }
+interface Loaded { tournament: Tournament; players: Player[]; games: Game[]; teams: SavedTeam[] }
 
-/** Das geöffnete Turnier: ändern, rückgängig machen, speichern und mit anderen Geräten abgleichen. */
+/** The open tournament: change, undo, save and keep in sync with other devices. */
 export class TournamentState implements Ctx {
 	id: string;
 	name = $state('');
 	d = $state() as TournamentData;
 	players = $state.raw<Player[]>([]);
 	games = $state.raw<Game[]>([]);
+	/** The team library */
+	saved = $state.raw<SavedTeam[]>([]);
 	#rev = 0;
 	#dirty = false;
 	#saving = false;
@@ -28,6 +31,7 @@ export class TournamentState implements Ctx {
 		this.#rev = l.tournament.rev;
 		this.players = l.players;
 		this.games = l.games;
+		this.saved = l.teams;
 		this.#past = [];
 	}
 	#dump = () => JSON.stringify({ name: this.name, d: this.d });
@@ -52,7 +56,7 @@ export class TournamentState implements Ctx {
 		this.#saving = true;
 		while (this.#dirty) {
 			this.#dirty = false;
-			const res = await fetch(`/api/turniere/${this.id}`, {
+			const res = await fetch(`/api/tournaments/${this.id}`, {
 				method: 'PUT',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ rev: this.#rev, name: this.name, data: this.d })
@@ -61,22 +65,22 @@ export class TournamentState implements Ctx {
 			else if (res?.status === 409) {
 				this.#dirty = false;
 				this.#take(await res.json());
-				say('Jemand anderes hat gleichzeitig gespeichert. Bitte wiederhole deinen letzten Schritt.');
+				say(L().sync.conflict);
 			} else {
-				// Änderung bleibt vorgemerkt, sync() versucht es erneut
+				// The change stays pending, sync() tries again
 				this.#dirty = true;
-				say(res ? 'Speichern hat nicht geklappt. Neuer Versuch läuft.' : 'Keine Verbindung. Gespeichert wird, sobald sie wieder da ist.');
+				say(res ? L().sync.failed : L().sync.offline);
 				break;
 			}
 		}
 		this.#saving = false;
 	}
-	/** Holt Änderungen anderer Geräte. Eigene ungespeicherte Änderungen haben Vorrang. */
+	/** Fetches changes from other devices. Own unsaved changes win. */
 	async sync() {
 		if (this.#saving) return;
 		if (this.#dirty) return this.#save();
 		const rev = this.#rev;
-		const res = await fetch(`/api/turniere/${this.id}?rev=${rev}`).catch(() => null);
+		const res = await fetch(`/api/tournaments/${this.id}?rev=${rev}`).catch(() => null);
 		if (res?.status !== 200) return;
 		const loaded = await res.json();
 		if (!this.#dirty && !this.#saving && rev === this.#rev) this.#take(loaded);
@@ -89,8 +93,11 @@ export class TournamentState implements Ctx {
 	addGameToLibrary(game: Game) {
 		this.games = [...this.games.filter((g) => g.id !== game.id), game];
 	}
+	addTeamToLibrary(team: SavedTeam) {
+		this.saved = [...this.saved.filter((t) => t.id !== team.id), team];
+	}
 }
 
-const KEY = Symbol('turnier');
+const KEY = Symbol('tournament');
 export const provideTournament = (t: TournamentState) => setContext(KEY, t);
 export const useTournament = () => getContext<TournamentState>(KEY);

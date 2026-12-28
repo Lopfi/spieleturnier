@@ -1,10 +1,16 @@
-# Spieleturnier
+# Game Tournament (Spieleturnier)
 
-SvelteKit-App für Spieleabende: Spieler, Spiele und Turniere werden dauerhaft in einer SQLite-Datei gespeichert.
+A web app for game nights. Players, teams, games and tournaments are stored permanently in one SQLite file. One laptop runs the app; everyone else opens it on their phone or tablet over the local network and enters results there.
 
-## Starten
+- Teams or individual players, one or several rounds per game, or two games played in parallel
+- Points per place, live standings, tie-breakers, a wheel of fortune for the next game or for team draws
+- Pictures for players, teams and tournaments: premade avatars, links to images, or uploads
+- A team library for teams you play with often
+- English and German, with room for more languages; theme, accent colour, text size and more per device
 
-Du brauchst [Node.js](https://nodejs.org) ab Version 22.17.
+## Getting started
+
+You need [Node.js](https://nodejs.org) 22.17 or newer, or [Bun](https://bun.sh) 1.2 or newer.
 
 ```bash
 npm install
@@ -12,12 +18,9 @@ npm run build
 npm start
 ```
 
-Die App läuft dann auf http://localhost:3000. Andere Geräte im selben WLAN öffnen `http://<IP-Adresse des Rechners>:3000`.
-Zum Entwickeln: `npm run dev`. Prüfen: `npm run check` und `npm test`.
+The app then runs at http://localhost:3000. Other devices on the same Wi-Fi open `http://<computer's IP address>:3000`.
 
-### Mit Bun
-
-Statt Node geht auch [Bun](https://bun.sh) ab Version 1.2. Die App nimmt dann automatisch Buns eingebautes SQLite.
+### With Bun
 
 ```bash
 bun install
@@ -25,16 +28,17 @@ bun run build:bun
 bun run start:bun
 ```
 
-Zum Entwickeln: `bun run dev:bun`. Tests laufen weiter mit `bun run test`.
+The app uses Bun's built-in SQLite automatically.
 
-## Daten
+## Data
 
-Alles liegt in `data/turnier.db`. Für eine Sicherung beendest du die App und kopierst den Ordner `data`.
+Everything is stored in `data/turnier.db`. To back it up, stop the app and copy the `data` folder. Databases from earlier versions are upgraded automatically on start.
 
-| Variable | Bedeutung | Standard |
+| Variable | Meaning | Default |
 | --- | --- | --- |
-| `DATABASE_PATH` | Ort der Datenbank | `data/turnier.db` |
-| `PORT` | Port des Servers | `3000` |
+| `DATABASE_PATH` | Location of the database | `data/turnier.db` |
+| `PORT` | Server port | `3000` |
+| `BODY_SIZE_LIMIT` | Largest request the server accepts. Raise it if you upload many team pictures. | `512K` (Docker image: `4M`) |
 
 ## Docker
 
@@ -43,41 +47,52 @@ docker build -t spieleturnier .
 docker run -p 3000:3000 -v spieleturnier:/data spieleturnier
 ```
 
-## Zugriff
+## Access
 
-Die App hat keine Anmeldung. Wer die Adresse erreicht, kann alles ändern und löschen. Stell sie deshalb nur mit vorgeschaltetem Passwortschutz oder VPN ins Internet.
+The app has no login. Anyone who can reach the address can change and delete everything. Only put it on the internet behind password protection or a VPN.
 
-## So wird gewertet
+## How scoring works
 
-1. Jede Runde bekommt ein Ergebnis: eine Reihenfolge oder eine Zahl pro Teilnehmer.
-2. Bei zwei Runden werden die Ergebnisse addiert. Bei „Reihenfolge“ sind das die Plätze, die kleinste Summe führt.
-3. Aus den Summen entsteht eine neue Rangliste. Erst dafür gibt es die Punkte aus der Punkteverteilung des Spiels.
-4. Bei zwei parallelen Spielen hat jedes Spiel seine eigene Rangliste. Die Punkte aus beiden werden addiert oder gemittelt.
+1. Each round gets a result: a finishing order or a number per entrant.
+2. With several rounds the results are added up. For "finishing order" the places are added and the lowest total leads.
+3. The totals are ranked again. Only this ranking earns the points from the game's points table.
+4. With two parallel games, each game has its own ranking. The points from both are added up or averaged.
 
-Bei zwei Runden kann ein Spiel stattdessen „Punkte in jeder Runde“ vergeben: Jeder Platz in einer Runde bringt die Punkte aus der Punkteverteilung, die Punkte beider Runden werden addiert.
+Equal totals share the place and get the same points. If someone played fewer rounds than others, the missing round counts as that round's worst result.
 
-Bei zwei parallelen Spielen lost die App die Spieler so aus, dass beide Spiele möglichst gleich viele Spieler haben und jedes Team in beiden Spielen möglichst gleich stark vertreten ist. Die Höchstzahl an Spielern geht vor.
+With two rounds, a game can instead award "points in every round": each place in a round earns points from the points table, and the points of all rounds are added up.
 
-Bei gleicher Summe teilen sich die Teilnehmer den Platz und bekommen dieselben Punkte. Hat jemand eine Runde weniger gespielt als andere, zählt sie wie das schlechteste Ergebnis dieser Runde.
+When splitting players between two parallel games, the app makes both games as equal in size as possible and splits every team as evenly as possible between them. The games' player limits come first.
 
-Jedes Team hat neben seiner Farbe eine feste Form (Kreis, Quadrat, Dreieck …), damit man Teams auch ohne Farbsehen unterscheiden kann.
+Every team colour also has a fixed shape (circle, square, triangle, …), so teams can be told apart without seeing colours. This can be switched off in the settings.
 
-### Während des Turniers
+When the first result is saved, the tournament remembers the game's points table. Later changes to the game don't affect old tournaments.
 
-- **Spiel hinzufügen:** geht jederzeit, im Setup oder im Dashboard über „Spiel hinzufügen“ beim Spielplan.
-- **Noch eine Runde:** Ist ein Spiel zu schnell vorbei, hängt „Noch eine Runde spielen“ unter „Spielen“ eine weitere Runde an (bis zu 9). Die Ergebnisse aller Runden werden zusammengezählt und neu gewertet. Eine noch nicht gespielte Runde lässt sich wieder streichen.
-- **Stechen:** Sind alle Spiele gespielt und teilen sich mehrere den ersten Platz, bietet das Dashboard ein Stechen an. Nur die Punktgleichen spielen mit. Das Stechen bringt keine Punkte, entscheidet aber die Reihenfolge unter ihnen.
+### During the tournament
 
-Mit dem ersten Ergebnis merkt sich das Turnier die Punkteverteilung. Spätere Änderungen am Spiel verschieben alte Turniere nicht.
+- **Add a game:** possible at any time, in the setup or on the dashboard via "Add game" next to the schedule.
+- **Another round:** if a game was over too quickly, "Play another round" under "Play" adds a round (up to 9). The results of all rounds are added up and ranked again. An unplayed round can be dropped again.
+- **Tie-breaker:** when all games are played and several share first place, the dashboard offers a tie-breaker. Only the tied teams or players play. It gives no points but decides their order.
 
-## Aufbau
+## Pictures
 
-- `src/lib/rules.ts`: Regeln und Punkte, getestet in `rules.test.ts`
-- `src/lib/server/db.ts`: Datenbank (`node:sqlite` unter Node, `bun:sqlite` unter Bun)
-- `src/lib/tournament.svelte.ts`: geöffnetes Turnier, Rückgängig, Abgleich zwischen Geräten
-- `src/routes`: Seiten und API
+Players, teams and tournaments can have a picture. Click the picture (or the initials) to choose one:
 
-## Dokumentation
+- **Avatars:** premade pictures that always work, even offline
+- **Link:** the address of an image on the web. It is loaded from there each time, so it needs internet access.
+- **Upload:** an image from the device. It is cropped to a square, scaled down to 192 px and stored in the database.
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Aufbau, Datenmodell, Abgleich zwischen Geräten
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): Entwickeln, Befehle, Konventionen
+## Teams
+
+The **Teams** page holds saved teams with name, colour, picture and usual players. In a tournament's setup, "Add a saved team" brings one in with its players. Each tournament team can also be saved to, or updated in, the team list.
+
+## Settings and languages
+
+The **Settings** page applies to the current device only (stored in a cookie): language, light/dark theme, accent colour, text size, fewer animations, team shapes and pictures in lists.
+
+The app is available in English and German. To add a language, copy `src/lib/i18n/de.ts`, translate the texts and register the file in `LANGUAGES` in `src/lib/i18n/index.ts`. Any text a language doesn't define falls back to English. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#translations).
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): structure, data model, syncing between devices
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): development, commands, conventions, translations

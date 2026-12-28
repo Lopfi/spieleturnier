@@ -1,16 +1,28 @@
 :root {
 	color-scheme: light dark;
-	--bg: light-dark(#ffc91f, #21143a);
+	--accent: #ffc91f;
+	--bg: light-dark(var(--accent), #21143a);
 	--ink: light-dark(#21143a, #fff6da);
 	--panel: light-dark(#fff, #2f2050);
-	--soft: light-dark(#fff1bf, #403069);
+	--soft: light-dark(color-mix(in srgb, var(--accent) 30%, #fff), #403069);
 	--mute: light-dark(#5c4f73, #cbbfe0);
 	--line: light-dark(#21143a26, #fff6da2e);
-	--pri: light-dark(#21143a, #ffc91f);
+	--pri: light-dark(#21143a, var(--accent));
 	--onpri: light-dark(#fff, #21143a);
 	--field: light-dark(#8a7f9c, #8d7cb3);
 	--display: 'Lilita One', 'Arial Black', sans-serif;
 }
+/* Settings of this device, set as attributes on <html> (see lib/settings.svelte.ts) */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-accent='mint'] { --accent: #4fd8a0; }
+:root[data-accent='coral'] { --accent: #ff8a70; }
+:root[data-accent='sky'] { --accent: #6cc8ff; }
+:root[data-accent='lilac'] { --accent: #c9a8ff; }
+:root[data-accent='lime'] { --accent: #c4e43c; }
+:root[data-size='large'] body { zoom: 1.15; }
+:root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after { animation: none !important; transition: none !important; }
+
 * { box-sizing: border-box; min-width: 0; }
 body {
 	margin: 0;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { scoreText } from '#lib/describe.ts';
-	import { gameOf, isDone, MODES, parts, roundsText, title } from '#lib/rules.ts';
+	import { gameOf, isDone, parts, roundsText, title } from '#lib/rules.ts';
+	import { L } from '#lib/settings.svelte.ts';
 	import { useTournament } from '#lib/tournament.svelte.ts';
 	import type { Game, Match } from '#lib/types.ts';
 	import IconButton from './IconButton.svelte';
@@ -12,7 +13,7 @@
 	const name = $derived(title(t, m));
 	const locked = $derived(m.results.length > 0);
 	const info = $derived(
-		[...(m.tiebreak ? ['Stechen ohne Punkte'] : []), MODES[m.mode], ...(m.rounds > 1 ? [`${roundsText(m.rounds)}${m.mode === 'split' && m.swap ? ' mit Tausch' : ''}`] : []), ...(isDone(m) ? ['gespielt'] : locked ? [`${m.results.length} von ${m.rounds} Runden gespielt`] : [])].join(', ')
+		[...(m.tiebreak ? [L().tiebreak.noPoints] : []), L().modes[m.mode], ...(m.rounds > 1 ? [`${roundsText(m.rounds)}${m.mode === 'split' && m.swap ? L().setup.withSwap : ''}`] : []), ...(isDone(m) ? [L().setup.played] : locked ? [L().rounds.played(m.results.length, m.rounds)] : [])].join(', ')
 	);
 	const move = (by: number) => t.commit((d) => { [d.matches[i], d.matches[i + by]] = [d.matches[i + by], d.matches[i]]; });
 	const choose = (part: 'a' | 'b', id: string) => t.commit(() => { m[part] = id; m.pick = {}; });
@@ -23,21 +24,21 @@
 		<span class="num">{i + 1}</span>
 		<div class="grow"><b>{name}</b><br /><span class="mute">{info}</span></div>
 		<span class="tools">
-			<IconButton icon="up" label="{name} nach oben" disabled={!i} onclick={() => move(-1)} />
-			<IconButton icon="down" label="{name} nach unten" disabled={i === t.d.matches.length - 1} onclick={() => move(1)} />
-			<IconButton icon="edit" label="{name} einstellen" aria-expanded={open} onclick={() => (open = !open)} />
-			<IconButton icon="x" label="{name} aus dem Turnier nehmen" onclick={() => t.commit((d) => { d.matches = d.matches.filter((x) => x.id !== m.id); }, 'Spiel entfernt')} />
+			<IconButton icon="up" label={L().common.moveUp(name)} disabled={!i} onclick={() => move(-1)} />
+			<IconButton icon="down" label={L().common.moveDown(name)} disabled={i === t.d.matches.length - 1} onclick={() => move(1)} />
+			<IconButton icon="edit" label={L().setup.configure(name)} aria-expanded={open} onclick={() => (open = !open)} />
+			<IconButton icon="x" label={L().setup.removeFromTournament(name)} onclick={() => t.commit((d) => { d.matches = d.matches.filter((x) => x.id !== m.id); }, L().setup.gameRemoved)} />
 		</span>
 	</div>
 	{#if open}
 		<div class="opts">
 			{#if locked}
-				<p>Für dieses Spiel gibt es schon Ergebnisse. Lösch sie zuerst unter „Spielen“, um Runden oder Spiele zu ändern.</p>
+				<p>{L().setup.locked}</p>
 			{:else}
 				{#if m.mode === 'split'}
 					<div class="grid2">
 						{#each ['a', 'b'] as const as part (part)}
-							<label class="f">{part === 'a' ? 'Erstes Spiel' : 'Zweites Spiel'}
+							<label class="f">{part === 'a' ? L().setup.firstGame : L().setup.secondGame}
 								<select value={m[part]} onchange={(e) => choose(part, e.currentTarget.value)}>
 									{#if !library.some((g) => g.id === m[part])}<option value={m[part]}>{gameOf(t, m, part).name}</option>{/if}
 									{#each library.filter((g) => g.id !== m[part === 'a' ? 'b' : 'a']) as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
@@ -46,21 +47,21 @@
 						{/each}
 					</div>
 				{:else}
-					<Segment label="Wer tritt an?" options={[['team', MODES.team], ['solo', MODES.solo]]} value={m.mode} onchange={(v) => t.commit(() => (m.mode = v))} />
+					<Segment label={L().games.who} options={[['team', L().modes.team], ['solo', L().modes.solo]]} value={m.mode} onchange={(v) => t.commit(() => (m.mode = v))} />
 				{/if}
-				<Segment label="Runden" options={[[1, 'Eine Runde'], [2, 'Zwei Runden'], ...(m.rounds > 2 ? [[m.rounds, `${m.rounds} Runden`] as [number, string]] : [])]} value={m.rounds} onchange={(v) => t.commit(() => (m.rounds = v))} />
+				<Segment label={L().rounds.label} options={[[1, L().rounds.one], [2, L().rounds.two], ...(m.rounds > 2 ? [[m.rounds, roundsText(m.rounds)] as [number, string]] : [])]} value={m.rounds} onchange={(v) => t.commit(() => (m.rounds = v))} />
 				{#if m.mode === 'split' && m.rounds > 1}
-					<div class="f">{m.rounds > 2 ? 'Ab der zweiten Runde' : 'In der zweiten Runde'}
-						<Segment label="Zweite Runde" options={[[true, 'Gruppen tauschen das Spiel'], [false, 'Gruppen bleiben']]} value={m.swap} onchange={(v) => t.commit(() => (m.swap = v))} />
+					<div class="f">{m.rounds > 2 ? L().setup.fromRoundTwo : L().setup.inRoundTwo}
+						<Segment label={L().setup.inRoundTwo} options={[[true, L().setup.swap], [false, L().setup.stay]]} value={m.swap} onchange={(v) => t.commit(() => (m.swap = v))} />
 					</div>
 				{/if}
 			{/if}
 			{#if m.mode === 'split'}
-				<div class="f">Punkte aus beiden Spielen
-					<Segment label="Punkte aus beiden Spielen" options={[['sum', 'Zusammenzählen'], ['avg', 'Durchschnitt nehmen']]} value={m.combine} onchange={(v) => t.commit(() => (m.combine = v))} />
+				<div class="f">{L().setup.bothGamesPoints}
+					<Segment label={L().setup.bothGamesPoints} options={[['sum', L().common.sum], ['avg', L().common.average]]} value={m.combine} onchange={(v) => t.commit(() => (m.combine = v))} />
 				</div>
 			{/if}
-			<p class="mute">{#each parts(m) as p (p)}{gameOf(t, m, p).name}: {scoreText(gameOf(t, m, p).score)}<br />{/each}Die Punkteverteilung änderst du unter „Spiele“.</p>
+			<p class="mute">{#each parts(m) as p (p)}{gameOf(t, m, p).name}: {scoreText(gameOf(t, m, p).score)}<br />{/each}{L().setup.scoreWhere}</p>
 		</div>
 	{/if}
 </li>

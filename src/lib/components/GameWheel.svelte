@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { inWheel, isDone, title } from '#lib/rules.ts';
+	import { L } from '#lib/settings.svelte.ts';
 	import { useTournament } from '#lib/tournament.svelte.ts';
 	import WheelDialog from './WheelDialog.svelte';
 	const t = useTournament();
@@ -15,8 +16,8 @@
 			const set = (x: typeof m) => x !== m && (isDone(x) || x.drawn || x.results.length > 0);
 			d.matches = [...d.matches.filter(set), m, ...d.matches.filter((x) => x !== m && !set(x))];
 		});
-		return `${item.name} ist dran`;
+		return L().wheel.nextUp(item.name);
 	}
 </script>
 
-<WheelDialog bind:this={wheel} title="Nächstes Spiel" {items} hint={waiting ? null : 'Dreh das Rad'} ondraw={draw} />
+<WheelDialog bind:this={wheel} title={L().wheel.nextGame} {items} hint={waiting ? null : L().wheel.spinHint} ondraw={draw} />

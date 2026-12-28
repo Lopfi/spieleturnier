@@ -1,12 +1,13 @@
 <script lang="ts">
+	import { L } from '#lib/settings.svelte.ts';
 	import IconButton from './IconButton.svelte';
 	let { value, label, onchange, min = 1, max = 20 }: { value: number; label: string; onchange: (v: number) => void; min?: number; max?: number } = $props();
 </script>
 
 <span>
-	<IconButton icon="minus" label="{label} verringern" disabled={value <= min} onclick={() => onchange(value - 1)} />
+	<IconButton icon="minus" label={L().common.decrease(label)} disabled={value <= min} onclick={() => onchange(value - 1)} />
 	<output>{value}</output>
-	<IconButton icon="plus" label="{label} erhöhen" disabled={value >= max} onclick={() => onchange(value + 1)} />
+	<IconButton icon="plus" label={L().common.increase(label)} disabled={value >= max} onclick={() => onchange(value + 1)} />
 </span>
 
 <style>

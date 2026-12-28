@@ -26,7 +26,11 @@ DATABASE_PATH=data/dev.db npm run dev
 ```
 src/
   app.css, app.html        global styles and page shell
+  hooks.server.ts          device settings, language, redirects from old URLs
   lib/
+    i18n/                  texts: en.ts (reference), de.ts, index.ts (language list)
+    settings.svelte.ts     device settings and L(), the current texts
+    pictures.ts            avatars, picture validation, upload scaling
     rules.ts               scoring and tournament logic (pure functions, tested)
     rules.test.ts          tests for rules.ts
     types.ts               shared types
@@ -36,8 +40,9 @@ src/
     server/validate.ts     input validation for the API
   routes/
     +page.svelte           start page with the list of tournaments
-    spieler/, spiele/      player and game libraries
-    turnier/[id]/          dashboard, round entry ("spielen") and setup
+    players/, teams/, games/   libraries
+    settings/              device settings
+    tournament/[id]/       dashboard, round entry (play) and setup
     api/                   JSON API
 ```
 
@@ -48,6 +53,18 @@ src/
 - Change tournament data only through `t.commit(...)`, so undo and syncing keep working.
 - New fields in stored JSON must be optional or get a default when loaded (`emptyData()`, `emptyGame()`), because old tournaments don't have them.
 - The server validates every write in `lib/server/validate.ts`. Extend it when you add fields.
+- No visible text in components: add it to `lib/i18n/en.ts` and `de.ts` and use `L().section.key`.
+
+## Translations
+
+`src/lib/i18n/en.ts` defines every text. Texts with values are functions, for example `played: (n: number) => …`, so each language can handle plurals and word order itself.
+
+To add a language, for example French:
+
+1. Copy `de.ts` to `fr.ts`, rename the export to `fr` and translate the texts. Typed as `Messages`, the compiler reports missing or misspelled keys. To start with only part of the texts, type it as a partial instead; missing texts then fall back to English.
+2. Register it in `LANGUAGES` in `src/lib/i18n/index.ts`: `{ code: 'fr', name: 'Français', locale: 'fr-FR', messages: fr }`.
+
+The language then appears in the settings, and browsers set to French get it by default.
 
 ## Releasing with Docker
 

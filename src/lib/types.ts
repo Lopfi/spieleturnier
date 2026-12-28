@@ -1,13 +1,15 @@
+import type { Picture } from './pictures.ts';
+
 export type ScoreType = 'range' | 'places';
 export interface Score {
-	/** range: gleichmäßig zwischen max und min, places: feste Punkte je Platz */
+	/** range: evenly spread between max and min, places: fixed points per place */
 	type: ScoreType;
 	max: number;
 	min: number;
 	pts: number[];
 }
 export type Combine = 'sum' | 'avg';
-/** Wie ein Rundenergebnis eingetragen wird: Reihenfolge, höchste oder niedrigste Zahl gewinnt */
+/** How a round result is entered: finishing order, or a number where the highest or lowest wins */
 export type EntryKind = 'rank' | 'high' | 'low';
 export type Mode = 'team' | 'solo';
 export type Part = 'a' | 'b';
@@ -15,15 +17,29 @@ export type Part = 'a' | 'b';
 export interface Player {
 	id: string;
 	name: string;
+	picture: Picture;
 	archived: boolean;
 }
+/** A team saved in the team library, to reuse in later tournaments */
+export interface SavedTeam {
+	id: string;
+	name: string;
+	/** Index into COLORS, which also picks the team's shape */
+	color: number;
+	picture: Picture;
+	/** Player ids of the usual line-up */
+	members: string[];
+	archived: boolean;
+}
+export type SavedTeamInput = Omit<SavedTeam, 'id' | 'archived'>;
+
 export interface GameInput {
 	name: string;
 	maxPlayers: number | null;
 	mode: Mode;
 	entry: EntryKind;
 	rounds: number;
-	/** Bei zwei Runden: Punkte für jede Runde vergeben und addieren statt nur für den Gesamtplatz */
+	/** With two rounds: award points in every round and add them up, instead of only for the overall place */
 	perRound?: boolean;
 	score: Score;
 	combine: Combine;
@@ -33,13 +49,17 @@ export interface Game extends GameInput {
 	archived: boolean;
 }
 
+/** A team inside one tournament */
 export interface Team {
 	id: string;
 	name: string;
 	color: number;
 	size: number;
+	picture?: Picture;
+	/** Id in the team library, if the team was taken from there or saved to it */
+	saved?: string | null;
 }
-/** Ergebnis eines Teilnehmers in einer Runde. v ist der Platz oder die erreichte Zahl. */
+/** Result of one entrant in one round. v is the place or the number reached. */
 export interface Result {
 	k: string;
 	t: string | null;
@@ -53,16 +73,16 @@ export interface Match {
 	a: string;
 	b: string | null;
 	rounds: number;
-	/** Runde 2: Die Gruppen tauschen die beiden parallelen Spiele */
+	/** From round 2 on, the groups swap the two parallel games */
 	swap: boolean;
-	/** Nur bei zwei parallelen Spielen: wie deren Punkte verrechnet werden */
+	/** Only for two parallel games: how their points are combined */
 	combine: Combine;
 	drawn: boolean;
 	pick: Record<string, Part>;
 	results: Round[];
-	/** Stechen: nur diese Teams oder Spieler treten an, es gibt keine Punkte, das Ergebnis löst den Gleichstand auf */
+	/** Tie-breaker: only these teams or players play, it gives no points, its result breaks the tie */
 	tiebreak?: string[];
-	/** Stand der Spiele bei der ersten Wertung, damit spätere Änderungen alte Turniere nicht verschieben */
+	/** The games as they were at the first result, so later changes don't rewrite old tournaments */
 	snap: { a: Game; b: Game | null } | null;
 }
 export interface TournamentData {
@@ -71,6 +91,7 @@ export interface TournamentData {
 	teams: Team[];
 	roster: { p: string; team: string | null }[];
 	matches: Match[];
+	picture?: Picture;
 }
 export interface Tournament {
 	id: string;

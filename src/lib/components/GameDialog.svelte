@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api } from '#lib/api.ts';
-	import { emptyGame, KINDS, MODES } from '#lib/rules.ts';
+	import { emptyGame } from '#lib/rules.ts';
+	import { L } from '#lib/settings.svelte.ts';
 	import { attempt } from '#lib/toast.svelte.ts';
 	import type { Game, GameInput } from '#lib/types.ts';
 	import IconButton from './IconButton.svelte';
@@ -24,8 +25,8 @@
 		e.preventDefault();
 		busy = true;
 		const ok = await attempt(async () => {
-			const saved = await api<Game>(id ? 'PUT' : 'POST', id ? `/api/spiele/${id}` : '/api/spiele', g);
-			if (forAll) for (const o of others) if (o.id !== saved.id) await api('PUT', `/api/spiele/${o.id}`, { ...o, score: g.score });
+			const saved = await api<Game>(id ? 'PUT' : 'POST', id ? `/api/games/${id}` : '/api/games', g);
+			if (forAll) for (const o of others) if (o.id !== saved.id) await api('PUT', `/api/games/${o.id}`, { ...o, score: g.score });
 			onsaved(saved);
 		});
 		busy = false;
@@ -35,43 +36,40 @@
 
 <dialog bind:this={dialog} aria-labelledby="game-title">
 	<form onsubmit={save}>
-		<div class="row"><h2 class="grow" id="game-title">{id ? 'Spiel bearbeiten' : 'Neues Spiel'}</h2><IconButton icon="x" label="Schließen" onclick={() => dialog.close()} /></div>
+		<div class="row"><h2 class="grow" id="game-title">{id ? L().games.edit : L().games.new}</h2><IconButton icon="x" label={L().common.close} onclick={() => dialog.close()} /></div>
 		<div class="fields">
 			<div class="grid2">
-				<label class="f">Name<input required maxlength="40" bind:value={g.name} /></label>
-				<label class="f">Höchstens Spieler gleichzeitig<input type="number" min="1" max="999" placeholder="Beliebig viele" bind:value={g.maxPlayers} /></label>
+				<label class="f">{L().games.name}<input required maxlength="40" bind:value={g.name} /></label>
+				<label class="f">{L().games.maxPlayers}<input type="number" min="1" max="999" placeholder={L().games.anyNumber} bind:value={g.maxPlayers} /></label>
 			</div>
-			<div class="f">Wer tritt an?<Segment label="Wer tritt an?" options={[['team', MODES.team], ['solo', MODES.solo]]} value={g.mode} onchange={(v) => (g.mode = v)} /></div>
+			<div class="f">{L().games.who}<Segment label={L().games.who} options={[['team', L().modes.team], ['solo', L().modes.solo]]} value={g.mode} onchange={(v) => (g.mode = v)} /></div>
 			<div class="f">
-				Was trägst du nach dem Spiel ein?
-				<Segment label="Art des Ergebnisses" options={[['rank', KINDS.rank], ['high', KINDS.high], ['low', KINDS.low]]} value={g.entry} onchange={(v) => (g.entry = v)} />
+				{L().games.entry}
+				<Segment label={L().games.entry} options={[['rank', L().kinds.rank], ['high', L().kinds.high], ['low', L().kinds.low]]} value={g.entry} onchange={(v) => (g.entry = v)} />
 			</div>
 			<div class="f">
-				Runden
-				<Segment label="Runden" options={[[1, 'Eine Runde'], [2, 'Zwei Runden']]} value={g.rounds} onchange={(v) => (g.rounds = v)} />
+				{L().rounds.label}
+				<Segment label={L().rounds.label} options={[[1, L().rounds.one], [2, L().rounds.two]]} value={g.rounds} onchange={(v) => (g.rounds = v)} />
 			</div>
 			{#if g.rounds === 2}
 				<div class="f">
-					Punkte gibt es
-					<Segment label="Punkte gibt es" options={[[false, 'Für den Gesamtplatz'], [true, 'In jeder Runde']]} value={!!g.perRound} onchange={(v) => (g.perRound = v)} />
-					<p class="mute">
-						{#if g.perRound}Jede Runde bringt die Punkte unten für den Platz in dieser Runde. Die Punkte beider Runden werden addiert.
-						{:else}{g.entry === 'rank' ? 'Die Plätze beider Runden werden addiert. Die kleinste Summe gewinnt.' : 'Die Zahlen beider Runden werden addiert.'} Punkte gibt es erst für den Gesamtplatz.{/if}
-					</p>
+					{L().games.pointsWhen}
+					<Segment label={L().games.pointsWhen} options={[[false, L().games.forTotal], [true, L().games.everyRound]]} value={!!g.perRound} onchange={(v) => (g.perRound = v)} />
+					<p class="mute">{g.perRound ? L().games.everyRoundHint : L().games.forTotalHint(g.entry === 'rank')}</p>
 				</div>
 			{/if}
-			<h3>Punkteverteilung</h3>
+			<h3>{L().score.title}</h3>
 			<ScoreEditor bind:score={g.score} />
 			{#if others.some((o) => o.id !== id)}
-				<label class="check"><input type="checkbox" bind:checked={forAll} />Diese Punkte für alle Spiele übernehmen</label>
+				<label class="check"><input type="checkbox" bind:checked={forAll} />{L().games.forAll}</label>
 			{/if}
 			{#if g.mode === 'solo'}
 				<div class="f">
-					Wenn mehrere aus einem Team Punkte holen
-					<Segment label="Teampunkte" options={[['sum', 'Zusammenzählen'], ['avg', 'Durchschnitt nehmen']]} value={g.combine} onchange={(v) => (g.combine = v)} />
+					{L().games.teamPoints}
+					<Segment label={L().games.teamPoints} options={[['sum', L().common.sum], ['avg', L().common.average]]} value={g.combine} onchange={(v) => (g.combine = v)} />
 				</div>
 			{/if}
-			<div class="row"><button class="p" disabled={busy}>Spiel speichern</button><button type="button" onclick={() => dialog.close()}>Abbrechen</button></div>
+			<div class="row"><button class="p" disabled={busy}>{L().games.save}</button><button type="button" onclick={() => dialog.close()}>{L().common.cancel}</button></div>
 		</div>
 	</form>
 </dialog>

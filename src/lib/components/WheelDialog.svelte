@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { color } from '#lib/rules.ts';
+	import { L, still as stillPref } from '#lib/settings.svelte.ts';
 	import IconButton from './IconButton.svelte';
 
 	type Item = { id: string; name: string };
 	interface Props {
 		title: string;
 		items: Item[];
-		/** Wofür als Nächstes gezogen wird, null wenn nichts mehr zu ziehen ist */
+		/** What the next draw is for, null when there is nothing left to draw */
 		hint: string | null;
-		/** Übernimmt das Los und gibt den Text dazu zurück */
+		/** Applies the draw and returns the text to show */
 		ondraw: (item: Item) => string;
 		many?: boolean;
 	}
@@ -35,12 +36,12 @@
 	const wait = (t: number) => new Promise((r) => setTimeout(r, t));
 	async function spin(all: boolean) {
 		const me = ++run;
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const still = stillPref();
 		busy = true;
 		do {
 			reset();
 			message = '';
-			await wait(60); // Startstellung zeichnen, bevor die Drehung beginnt
+			await wait(60); // draw the start position before the spin begins
 			const n = shown.length;
 			const i = Math.floor(Math.random() * n);
 			ms = still ? 0 : all ? 2200 : 4200;
@@ -61,10 +62,10 @@
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="wheel-title" onclose={() => { run++; busy = false; }}>
-	<div class="row"><h2 class="grow" id="wheel-title">{title}</h2><IconButton icon="x" label="Schließen" onclick={() => dialog.close()} /></div>
+	<div class="row"><h2 class="grow" id="wheel-title">{title}</h2><IconButton icon="x" label={L().common.close} onclick={() => dialog.close()} /></div>
 	<div class="wheel">
 		<svg class="pointer" viewBox="0 0 36 42" aria-hidden="true"><path d="M3 3h30L18 39z" /></svg>
-		<svg viewBox="-104 -104 208 208" role="img" aria-label="Glücksrad mit {shown.length} Feldern">
+		<svg viewBox="-104 -104 208 208" role="img" aria-label={L().wheel.label(shown.length)}>
 			<circle r="103" fill="#21143a" />
 			<g style:transform="rotate({angle}deg)" style:transition="transform {ms}ms cubic-bezier(0.12, 0.75, 0.1, 1)">
 				{#each shown as item, i (item.id)}
@@ -75,13 +76,13 @@
 					<text transform="rotate({(360 * (i + 0.5)) / shown.length - 90})" x="94" text-anchor="end" dominant-baseline="central" fill="#fff" font-weight="800" font-size={Math.min(13, Math.max(4.5, 330 / shown.length), 122 / label.length)}>{label}</text>
 				{/each}
 			</g>
-			<circle r="13" fill="#ffc91f" stroke="#21143a" stroke-width="4" />
+			<circle r="13" fill="var(--accent)" stroke="#21143a" stroke-width="4" />
 		</svg>
 	</div>
-	<h3 aria-live="polite">{message || hint || 'Alles ist vergeben'}</h3>
+	<h3 aria-live="polite">{message || hint || L().wheel.allDrawn}</h3>
 	<div class="row buttons">
-		<button class="p" disabled={!canSpin} onclick={() => spin(false)}>Drehen</button>
-		{#if many}<button disabled={!canSpin} onclick={() => spin(true)}>Alle nacheinander ziehen</button>{/if}
+		<button class="p" disabled={!canSpin} onclick={() => spin(false)}>{L().wheel.spin}</button>
+		{#if many}<button disabled={!canSpin} onclick={() => spin(true)}>{L().wheel.drawAll}</button>{/if}
 	</div>
 </dialog>
 

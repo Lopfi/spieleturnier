@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { drawSides, entrants, fmt, gameOf, isDone, parts, playerMark, playerName, pointsFor, side } from '#lib/rules.ts';
+	import { drawSides, entrants, fmt, gameOf, isDone, parts, playerMark, playerName, playerPicture, pointsFor, side } from '#lib/rules.ts';
+	import { L, prefs } from '#lib/settings.svelte.ts';
 	import { useTournament } from '#lib/tournament.svelte.ts';
 	import type { Match, Part, Result, Round } from '#lib/types.ts';
+	import Avatar from './Avatar.svelte';
 	import IconButton from './IconButton.svelte';
 	import Mark from './Mark.svelte';
 
@@ -11,7 +13,7 @@
 	const both: Part[] = ['a', 'b'];
 
 	type Placed = { k: string; tie: boolean };
-	/** Entwurf der Eingabe, gespeichert wird erst mit dem Knopf. */
+	/** Draft of the input; it is only saved with the button. */
 	const placed = $state<Record<Part, Placed[]>>({ a: [], b: [] });
 	const values = $state<Record<Part, Record<string, string>>>({ a: {}, b: {} });
 	untrack(() => {
@@ -57,10 +59,10 @@
 			if (m.mode === 'split' && !round && !x.results.length) x.pick = Object.fromEntries(d.roster.map((r) => [r.p, side(t, x, r.p, 0)]));
 			x.snap = snap;
 			x.results[round] = res;
-			// Gespieltes rückt im Plan nach vorne
+			// Played games move to the front of the schedule
 			const before = (o: Match) => o !== x && o.results.length > 0;
 			if (x.results.length === 1 && !round) d.matches = [...d.matches.filter(before), x, ...d.matches.filter((o) => o !== x && !before(o))];
-		}, m.rounds > 1 ? `Runde ${round + 1} gespeichert` : 'Ergebnis gespeichert');
+		}, m.rounds > 1 ? L().play.roundSaved(round + 1) : L().play.resultSaved);
 		onsaved();
 	}
 
@@ -76,26 +78,26 @@
 
 {#if m.mode === 'split'}
 	<section class="panel">
-		<div class="head"><h2>{round ? (m.swap ? 'Jetzt wird getauscht' : 'Wer spielt was?') : 'Wer spielt was?'}</h2>{#if !fixed}<button onclick={() => t.commit(() => (m.pick = drawSides(t, m)))}>Neu auslosen</button>{/if}</div>
-		{#each over as p (p)}<p class="warn">{gameOf(t, m, p).name} ist für höchstens {gameOf(t, m, p).maxPlayers} Spieler gedacht, eingeteilt sind {count(p)}.</p>{/each}
+		<div class="head"><h2>{round && m.swap ? L().play.swapNow : L().play.whoPlaysWhat}</h2>{#if !fixed}<button onclick={() => t.commit(() => (m.pick = drawSides(t, m)))}>{L().play.redraw}</button>{/if}</div>
+		{#each over as p (p)}<p class="warn">{L().play.overLimit(gameOf(t, m, p).name, gameOf(t, m, p).maxPlayers ?? 0, count(p))}</p>{/each}
 		{#if fixed}
 			<div class="two">
 				{#each both as p (p)}
-					<div><h3>{gameOf(t, m, p).name}</h3><p>{entrants(t, m, p, round).map((e) => `${e.label}${e.sub ? ` (${e.sub})` : ''}`).join(', ') || 'Niemand'}</p></div>
+					<div><h3>{gameOf(t, m, p).name}</h3><p>{entrants(t, m, p, round).map((e) => `${e.label}${e.sub ? ` (${e.sub})` : ''}`).join(', ') || L().play.nobodyShort}</p></div>
 				{/each}
 			</div>
 		{:else}
 			<div class="sides">
 				{#each t.d.roster as r (r.p)}
 					<div>
-						<Mark i={playerMark(t, r.p)} /><b class="grow">{playerName(t, r.p)}</b>
-						<select aria-label="Spiel für {playerName(t, r.p)}" value={side(t, m, r.p, 0)} onchange={(e) => place(r.p, e.currentTarget.value as Part)}>
+						{#if prefs.pictures}<Avatar picture={playerPicture(t, r.p)} name={playerName(t, r.p)} size={28} />{/if}<Mark i={playerMark(t, r.p)} /><b class="grow">{playerName(t, r.p)}</b>
+						<select aria-label={L().play.gameFor(playerName(t, r.p))} value={side(t, m, r.p, 0)} onchange={(e) => place(r.p, e.currentTarget.value as Part)}>
 							{#each both as p (p)}<option value={p}>{gameOf(t, m, p).name}</option>{/each}
 						</select>
 					</div>
 				{/each}
 			</div>
-			{#if m.rounds === 2 && m.swap}<p class="mute">In der zweiten Runde tauschen beide Gruppen das Spiel.</p>{/if}
+			{#if m.rounds > 1 && m.swap}<p class="mute">{L().play.swapHint}</p>{/if}
 		{/if}
 	</section>
 {/if}
@@ -103,45 +105,45 @@
 <div class="two">
 	{#each view as v (v.part)}
 		<section class="panel">
-			<h2>{m.mode === 'split' ? v.game.name : v.game.entry === 'rank' ? 'Platzierung' : 'Ergebnis'}</h2>
+			<h2>{m.mode === 'split' ? v.game.name : v.game.entry === 'rank' ? L().play.placing : L().play.result}</h2>
 			{#if !v.list.length}
-				<p class="mute">Hier spielt niemand mit.</p>
+				<p class="mute">{L().play.nobody}</p>
 			{:else if v.game.entry === 'rank'}
 				{#if v.rest.length}
-					<p class="mute">Tippe in der Reihenfolge an: zuerst Platz {v.done.length + 1}.</p>
+					<p class="mute">{L().play.tapInOrder(v.done.length + 1)}</p>
 					<div class="tap">
 						{#each v.rest as e (e.k)}
-							<button style:--c={e.color} onclick={() => (placed[v.part] = [...sync(v.part), { k: e.k, tie: false }])}><Mark i={e.mark} light size={22} /><span>{e.label}{#if e.sub}<br /><small>{e.sub}</small>{/if}</span></button>
+							<button style:--c={e.color} onclick={() => (placed[v.part] = [...sync(v.part), { k: e.k, tie: false }])}>{#if prefs.pictures && e.picture}<Avatar picture={e.picture} name={e.label} size={30} />{:else}<Mark i={e.mark} light size={22} />{/if}<span>{e.label}{#if e.sub}<br /><small>{e.sub}</small>{/if}</span></button>
 						{/each}
 					</div>
 					{#if v.rest.length > 1 && v.done.length}
-						<button onclick={() => (placed[v.part] = [...sync(v.part), ...v.rest.map((e, i) => ({ k: e.k, tie: i > 0 }))])}>Rest gleichauf auf den letzten Platz</button>
+						<button onclick={() => (placed[v.part] = [...sync(v.part), ...v.rest.map((e, i) => ({ k: e.k, tie: i > 0 }))])}>{L().play.restTied}</button>
 					{/if}
 				{/if}
 				<ol class="list ranking">
 					{#each v.done as e, i (e.k)}
 						<li>
-							<span class="num">{e.place}.</span><Mark i={e.mark} />
-							<span class="grow"><b>{e.label}</b>{#if !m.tiebreak && (m.rounds === 1 || v.game.perRound)}<br /><span class="mute">{fmt(pointsFor(v.game.score, e.place, v.list.length))} Punkte{m.rounds > 1 ? ' in dieser Runde' : ''}</span>{:else if e.sub}<br /><span class="mute">{e.sub}</span>{/if}</span>
+							<span class="num">{e.place}.</span>{#if prefs.pictures && e.picture}<Avatar picture={e.picture} name={e.label} size={30} />{/if}<Mark i={e.mark} />
+							<span class="grow"><b>{e.label}</b>{#if !m.tiebreak && (m.rounds === 1 || v.game.perRound)}<br /><span class="mute">{m.rounds > 1 ? L().play.pointsThisRound(fmt(pointsFor(v.game.score, e.place, v.list.length))) : L().common.points(fmt(pointsFor(v.game.score, e.place, v.list.length)))}</span>{:else if e.sub}<br /><span class="mute">{e.sub}</span>{/if}</span>
 							<span class="tools">
-								<IconButton icon="equal" label="Gleichstand mit dem Platz darüber" aria-pressed={e.tie} disabled={!i} onclick={() => { const l = sync(v.part); l[i].tie = !l[i].tie; placed[v.part] = l; }} />
-								<IconButton icon="up" label="{e.label} nach oben" disabled={!i} onclick={() => move(v.part, i, -1)} />
-								<IconButton icon="down" label="{e.label} nach unten" disabled={i === v.done.length - 1} onclick={() => move(v.part, i, 1)} />
-								<IconButton icon="x" label="{e.label} entfernen" onclick={() => (placed[v.part] = sync(v.part).filter((x) => x.k !== e.k))} />
+								<IconButton icon="equal" label={L().play.tieAbove} aria-pressed={e.tie} disabled={!i} onclick={() => { const l = sync(v.part); l[i].tie = !l[i].tie; placed[v.part] = l; }} />
+								<IconButton icon="up" label={L().common.moveUp(e.label)} disabled={!i} onclick={() => move(v.part, i, -1)} />
+								<IconButton icon="down" label={L().common.moveDown(e.label)} disabled={i === v.done.length - 1} onclick={() => move(v.part, i, 1)} />
+								<IconButton icon="x" label={L().common.remove(e.label)} onclick={() => (placed[v.part] = sync(v.part).filter((x) => x.k !== e.k))} />
 							</span>
 						</li>
 					{/each}
 				</ol>
 			{:else}
-				<p class="mute">Trag für alle eine Zahl ein. Die {v.game.entry === 'high' ? 'höchste' : 'niedrigste'} gewinnt.</p>
+				<p class="mute">{L().play.enterNumbers(v.game.entry === 'high')}</p>
 				{#each v.list as e (e.k)}
-					<label class="value"><Mark i={e.mark} /><span class="grow"><b>{e.label}</b>{#if e.sub}<br /><span class="mute">{e.sub}</span>{/if}</span><input type="text" inputmode="decimal" autocomplete="off" bind:value={values[v.part][e.k]} aria-invalid={!!values[v.part][e.k] && parse(values[v.part][e.k]) === null} /></label>
+					<label class="value">{#if prefs.pictures && e.picture}<Avatar picture={e.picture} name={e.label} size={30} />{/if}<Mark i={e.mark} /><span class="grow"><b>{e.label}</b>{#if e.sub}<br /><span class="mute">{e.sub}</span>{/if}</span><input type="text" inputmode="decimal" autocomplete="off" bind:value={values[v.part][e.k]} aria-invalid={!!values[v.part][e.k] && parse(values[v.part][e.k]) === null} /></label>
 				{/each}
 			{/if}
 		</section>
 	{/each}
 </div>
-<div class="row"><button class="p" disabled={!ready} onclick={save}>{m.rounds > 1 ? `Runde ${round + 1} speichern` : 'Ergebnis speichern'}</button>{#if !ready}<span>Erst alle Ergebnisse eintragen, dann speichern.</span>{:else if isDone(m)}<span>Das vorhandene Ergebnis wird ersetzt.</span>{/if}</div>
+<div class="row"><button class="p" disabled={!ready} onclick={save}>{m.rounds > 1 ? L().play.saveRound(round + 1) : L().play.saveResult}</button>{#if !ready}<span>{L().play.fillFirst}</span>{:else if isDone(m)}<span>{L().play.replaces}</span>{/if}</div>
 
 <style>
 	section { display: grid; gap: 12px; align-content: start; justify-items: start; }

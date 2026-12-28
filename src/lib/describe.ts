@@ -1,6 +1,12 @@
-import { KINDS, MODES } from './rules.ts';
+import { L } from './settings.svelte.ts';
 import type { GameInput, Score } from './types.ts';
 
-export const scoreText = (s: Score) => (s.type === 'range' ? `${s.max} bis ${s.min} Punkte` : `${s.pts.join(', ')} Punkte`);
-export const gameText = (g: GameInput) =>
-	[MODES[g.mode], KINDS[g.entry], ...(g.rounds === 2 ? [g.perRound ? 'zwei Runden, Punkte je Runde' : 'zwei Runden'] : []), ...(g.maxPlayers ? [`höchstens ${g.maxPlayers} Spieler`] : [])].join(', ');
+export const scoreText = (s: Score) => (s.type === 'range' ? L().score.rangeText(s.max, s.min) : L().score.placesText(s.pts.join(', ')));
+export const gameText = (g: GameInput) => {
+	const m = L();
+	return [
+		m.modes[g.mode], m.kinds[g.entry],
+		...(g.rounds === 2 ? [g.perRound ? m.games.twoRoundsPerRound : m.games.twoRounds] : []),
+		...(g.maxPlayers ? [m.games.maxPlayersText(g.maxPlayers)] : [])
+	].join(', ');
+};

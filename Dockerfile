@@ -9,7 +9,7 @@ FROM node:24-slim
 WORKDIR /app
 COPY --from=build /app/build ./build
 COPY package.json ./
-ENV DATABASE_PATH=/data/turnier.db PORT=3000
+ENV DATABASE_PATH=/data/turnier.db PORT=3000 BODY_SIZE_LIMIT=4M
 VOLUME /data
 EXPOSE 3000
 CMD ["node", "--disable-warning=ExperimentalWarning", "build"]

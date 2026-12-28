@@ -1,16 +1,18 @@
-import type { Game, GameInput, Match, Part, Player, Result, Score, TournamentData } from './types.ts';
+import type { Picture } from './pictures.ts';
+import { L, locale } from './settings.svelte.ts';
+import type { Game, GameInput, Match, Part, Player, Result, SavedTeam, Score, TournamentData } from './types.ts';
 
-export const COLORS: [string, string][] = [
-	['Rot', '#d92b34'], ['Blau', '#2458e6'], ['Grün', '#17834a'], ['Lila', '#8436e0'],
-	['Orange', '#c95500'], ['Pink', '#cf2a7f'], ['Petrol', '#007d80'], ['Braun', '#84512f'],
-	['Weinrot', '#86183c'], ['Himmel', '#1577b8'], ['Oliv', '#6d7700'], ['Grau', '#586070']
+/** Team colours. Their names are in the language files (colors), in the same order. */
+export const COLORS = [
+	'#d92b34', '#2458e6', '#17834a', '#8436e0', '#c95500', '#cf2a7f',
+	'#007d80', '#84512f', '#86183c', '#1577b8', '#6d7700', '#586070'
 ];
-export const color = (i: number) => COLORS[((i % 12) + 12) % 12][1];
-export const MODES = { team: 'Teams gegeneinander', solo: 'Alle einzeln', split: 'Zwei Spiele parallel' };
-export const KINDS = { rank: 'Reihenfolge', high: 'Höchste Zahl gewinnt', low: 'Niedrigste Zahl gewinnt' };
+const wrap = (i: number) => ((i % 12) + 12) % 12;
+export const color = (i: number) => COLORS[wrap(i)];
+export const colorName = (i: number) => L().colors[wrap(i)];
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-export const fmt = (n: number) => (Math.round(n * 100) / 100).toLocaleString('de-DE');
+export const fmt = (n: number) => (Math.round(n * 100) / 100).toLocaleString(locale());
 export function shuffle<T>(list: T[]): T[] {
 	const a = [...list];
 	for (let i = a.length - 1; i > 0; i--) {
@@ -26,7 +28,7 @@ export const emptyGame = (): GameInput => ({
 });
 export const emptyData = (): TournamentData => ({ size: 2, order: 'fixed', teams: [], roster: [], matches: [] });
 
-/** Alles, was die Regeln brauchen: das Turnier plus Nachschlagen in den Bibliotheken. */
+/** Everything the rules need: the tournament plus lookups in the libraries. */
 export interface Ctx {
 	d: TournamentData;
 	players: Player[];
@@ -34,11 +36,12 @@ export interface Ctx {
 }
 
 const byId = <T extends { id: string }>(list: T[], id: string | null) => list.find((x) => x.id === id);
-export const playerName = (c: Ctx, id: string) => byId(c.players, id)?.name ?? 'Unbekannt';
+export const playerName = (c: Ctx, id: string) => byId(c.players, id)?.name ?? L().common.unknown;
+export const playerPicture = (c: Ctx, id: string): Picture => byId(c.players, id)?.picture ?? null;
 export const team = (c: Ctx, id: string | null) => byId(c.d.teams, id);
 export const members = (c: Ctx, teamId: string) => c.d.roster.filter((r) => r.team === teamId).map((r) => r.p);
 export const teamOf = (c: Ctx, p: string) => team(c, c.d.roster.find((r) => r.p === p)?.team ?? null);
-/** Farbindex eines Spielers: der seines Teams, sonst seine Position. Bestimmt Farbe und Form. */
+/** Colour index of a player: their team's, otherwise their position. Picks colour and shape. */
 export const playerMark = (c: Ctx, p: string) => {
 	const t = teamOf(c, p);
 	return t ? t.color : c.d.roster.findIndex((r) => r.p === p);
@@ -46,21 +49,21 @@ export const playerMark = (c: Ctx, p: string) => {
 export const playerColor = (c: Ctx, p: string) => color(playerMark(c, p));
 export const unassigned = (c: Ctx) => c.d.roster.filter((r) => !team(c, r.team)).map((r) => r.p);
 
-/* ---------- Spiele im Turnier ---------- */
+/* ---------- Games in the tournament ---------- */
 export const parts = (m: Match): Part[] => (m.mode === 'split' ? ['a', 'b'] : ['a']);
 export function gameOf(c: Ctx, m: Match, part: Part): Game {
 	return (
 		m.snap?.[part] ??
-		byId(c.games, m[part]) ?? { ...emptyGame(), id: '', archived: true, name: 'Kein Spiel gewählt' }
+		byId(c.games, m[part]) ?? { ...emptyGame(), id: '', archived: true, name: L().games.noneChosen }
 	);
 }
-export const title = (c: Ctx, m: Match) => (m.tiebreak ? 'Stechen: ' : '') + parts(m).map((p) => gameOf(c, m, p).name).join(' und ');
+export const title = (c: Ctx, m: Match) => (m.tiebreak ? L().tiebreak.prefix : '') + parts(m).map((p) => gameOf(c, m, p).name).join(L().common.and);
 export const isDone = (m: Match) => m.results.length >= m.rounds;
-export const roundsText = (n: number) => (n === 1 ? 'eine Runde' : n === 2 ? 'zwei Runden' : `${n} Runden`);
-/** Wie viele Runden ein Spiel höchstens haben kann, auch durch nachträglich angehängte */
+export const roundsText = (n: number) => L().rounds.count(n);
+/** Most rounds a game can have, including rounds added later */
 export const MAX_ROUNDS = 9;
 
-/** In welchem der beiden parallelen Spiele ein Spieler in dieser Runde sitzt. */
+/** Which of the two parallel games a player is in, in this round. */
 export function side(c: Ctx, m: Match, p: string, round: number): Part {
 	const t = teamOf(c, p);
 	const group = t ? members(c, t.id) : c.d.roster.map((r) => r.p);
@@ -68,15 +71,15 @@ export function side(c: Ctx, m: Match, p: string, round: number): Part {
 	return round % 2 === 1 && m.swap ? (first === 'a' ? 'b' : 'a') : first;
 }
 
-export interface Entrant { k: string; t: string | null; p: string[]; label: string; sub: string; color: string; mark: number }
+export interface Entrant { k: string; t: string | null; p: string[]; label: string; sub: string; color: string; mark: number; picture: Picture }
 export function entrants(c: Ctx, m: Match, part: Part, round: number): Entrant[] {
-	// Beim Stechen spielen nur die Spieler mit, die selbst oder deren Team im Gleichstand sind
+	// In a tie-breaker only the tied players, or the players of tied teams, take part
 	const tied = (p: string) => !m.tiebreak || m.tiebreak.includes(p) || m.tiebreak.includes(teamOf(c, p)?.id ?? '');
 	const plays = (p: string) => tied(p) && (m.mode !== 'split' || side(c, m, p, round) === part);
 	if (m.mode === 'solo' || !c.d.teams.length)
 		return c.d.roster.filter((r) => plays(r.p)).map(({ p }) => {
 			const t = teamOf(c, p);
-			return { k: p, t: t?.id ?? null, p: [p], label: playerName(c, p), sub: t?.name ?? '', color: playerColor(c, p), mark: playerMark(c, p) };
+			return { k: p, t: t?.id ?? null, p: [p], label: playerName(c, p), sub: t?.name ?? '', color: playerColor(c, p), mark: playerMark(c, p), picture: playerPicture(c, p) };
 		});
 	return c.d.teams
 		.map((t) => ({ t, p: members(c, t.id).filter(plays) }))
@@ -84,28 +87,28 @@ export function entrants(c: Ctx, m: Match, part: Part, round: number): Entrant[]
 		.map(({ t, p }) => {
 			const names = p.map((i) => playerName(c, i)).join(', ');
 			const split = m.mode === 'split';
-			return { k: t.id, t: t.id, p, label: split ? names : t.name, sub: split ? t.name : names, color: color(t.color), mark: t.color };
+			return { k: t.id, t: t.id, p, label: split ? names : t.name, sub: split ? t.name : names, color: color(t.color), mark: t.color, picture: split && p.length === 1 ? playerPicture(c, p[0]) : (t.picture ?? null) };
 		});
 }
 
 /**
- * Teilt die Spieler zufällig auf beide Spiele auf: Beide Spiele bekommen möglichst gleich viele Spieler,
- * und jedes Team ist in beiden Spielen möglichst gleich stark vertreten. Die Höchstzahl der Spiele geht vor.
+ * Randomly splits the players between the two games: both games get as close to the same number of players as possible,
+ * and every team is split as evenly as possible between them. The games' player limits come first.
  */
 export function drawSides(c: Ctx, m: Match): Record<string, Part> {
 	const groups = (c.d.teams.length ? [...c.d.teams.map((t) => members(c, t.id)), unassigned(c)] : [c.d.roster.map((r) => r.p)])
 		.filter((g) => g.length);
 	const total = groups.reduce((s, g) => s + g.length, 0);
 	const cap = { a: gameOf(c, m, 'a').maxPlayers ?? Infinity, b: gameOf(c, m, 'b').maxPlayers ?? Infinity };
-	// Ziel für Spiel a: die Hälfte, bei ungerader Zahl zufällig auf- oder abgerundet, innerhalb der Höchstzahlen
+	// Target for game a: half, rounded up or down at random for an odd number, within the player limits
 	const half = total % 2 && Math.random() < 0.5 ? Math.ceil(total / 2) : Math.floor(total / 2);
 	const goal = Math.max(0, Math.min(total, cap.a, Math.max(half, total - cap.b)));
-	// Erst jedes Team halbieren, die übrigen Spieler ungerader Teams zufällig verteilen
+	// Halve every team first, then hand out the extra players of odd-sized teams at random
 	const inA = groups.map((g) => Math.floor(g.length / 2));
 	let a = inA.reduce((s, n) => s + n, 0);
 	for (const i of shuffle(groups.map((g, i) => i).filter((i) => groups[i].length % 2)))
 		if (a < goal) { inA[i]++; a++; }
-	// Reicht das nicht (wegen der Höchstzahl), wandern Spieler aus dem Team, das dort am stärksten vertreten ist
+	// If that misses the target (because of a player limit), move players from the team most present on the full side
 	while (a !== goal) {
 		const up = a < goal;
 		const room = (i: number) => (up ? groups[i].length - inA[i] : inA[i]);
@@ -119,23 +122,23 @@ export function drawSides(c: Ctx, m: Match): Record<string, Part> {
 	return pick;
 }
 
-/* ---------- Wertung ---------- */
+/* ---------- Scoring ---------- */
 export function pointsFor(s: Score, rank: number, n: number): number {
 	if (s.type === 'places') return s.pts[rank - 1] ?? 0;
 	return n < 2 ? s.max : Math.round(s.max - ((s.max - s.min) * (rank - 1)) / (n - 1));
 }
 
-/** rounds: eingetragene Ergebnisse, got: Punkte je Runde (nur wenn pro Runde gewertet wird) */
+/** rounds: entered results, got: points per round (only when points are awarded per round) */
 export interface BoardRow { k: string; t: string | null; p: string[]; rounds: (number | null)[]; got: (number | null)[]; sum: number; rank: number; points: number }
 
-/** Platz jedes Ergebnisses innerhalb einer Runde, Gleichstand teilt sich den Platz. */
+/** Place of a result within one round. Equal results share the place. */
 const placeIn = (res: Result[], v: number, high: boolean) => 1 + res.filter((o) => (high ? o.v > v : o.v < v)).length;
 
 /**
- * Zählt die Ergebnisse aller Runden eines Spiels zusammen und bildet daraus eine neue Rangliste.
- * Erst dieser Gesamtplatz bringt Punkte. Bei „Reihenfolge“ werden die Plätze addiert, die kleinste Summe führt.
- * Hat jemand weniger Runden gespielt als andere, zählt die fehlende Runde wie deren schlechtestes Ergebnis.
- * Mit perRound bringt dagegen jede Runde Punkte für den Platz in dieser Runde, die Summe der Punkte entscheidet.
+ * Adds up the results of all rounds of a game and ranks the totals. Only this overall place earns points.
+ * For "finishing order" the places are added up and the lowest total leads.
+ * If someone played fewer rounds than others, a missing round counts as that round's worst result.
+ * With perRound, every round instead earns points for the place in that round, and the sum of points decides.
  */
 export function board(game: Pick<Game, 'entry' | 'score' | 'perRound'>, rounds: Result[][]): BoardRow[] {
 	const rows = new Map<string, BoardRow>();
@@ -154,7 +157,7 @@ export function board(game: Pick<Game, 'entry' | 'score' | 'perRound'>, rounds: 
 	if (perRound)
 		for (const row of list)
 			row.got = row.rounds.map((v, i) => (v === null ? null : pointsFor(game.score, placeIn(rounds[i], v, high), rounds[i].length)));
-	// Was eine Runde einbringt: das Ergebnis selbst oder die Punkte dafür
+	// What a round contributes: the result itself or the points for it
 	const value = (row: BoardRow, i: number) => (perRound ? row.got[i] : row.rounds[i]);
 	const worstValue = (i: number) =>
 		worst[i] === null ? null : perRound ? pointsFor(game.score, placeIn(rounds[i], worst[i]!, high), rounds[i].length) : worst[i];
@@ -200,24 +203,24 @@ export function matchPoints(c: Ctx, m: Match): MatchPoints {
 	return { teams: total(teams), players: total(players) };
 }
 
-export interface Standing { id: string; name: string; color: string; mark: number; points: number; rank: number }
+export interface Standing { id: string; name: string; color: string; mark: number; picture: Picture; points: number; rank: number }
 export function standings(c: Ctx, who: 'teams' | 'players'): Standing[] {
 	const all = c.d.matches.map((m) => matchPoints(c, m)[who]);
 	const list = who === 'teams'
-		? c.d.teams.map((t) => ({ id: t.id, name: t.name, color: color(t.color), mark: t.color }))
-		: c.d.roster.map(({ p }) => ({ id: p, name: playerName(c, p), color: playerColor(c, p), mark: playerMark(c, p) }));
+		? c.d.teams.map((t) => ({ id: t.id, name: t.name, color: color(t.color), mark: t.color, picture: t.picture ?? null }))
+		: c.d.roster.map(({ p }) => ({ id: p, name: playerName(c, p), color: playerColor(c, p), mark: playerMark(c, p), picture: playerPicture(c, p) }));
 	const rows = list.map((u) => ({ ...u, points: Math.round(all.reduce((s, x) => s + (x[u.id] ?? 0), 0) * 100) / 100, rank: 0 }));
 	const ahead = (o: Standing, r: Standing) => o.points > r.points || (o.points === r.points && breaks(c, who, o.id, r.id) < 0);
 	for (const r of rows) r.rank = 1 + rows.filter((o) => ahead(o, r)).length;
 	return rows.sort((a, b) => a.rank - b.rank || b.points - a.points);
 }
 
-/** Platz von Team oder Spieler in einem gespielten Stechen, oder null, wenn nicht dabei */
+/** Place of a team or player in a finished tie-breaker, or null if they weren't in it */
 function tiebreakRank(c: Ctx, m: Match, who: 'teams' | 'players', id: string): number | null {
 	const rows = matchBoard(c, m, 'a').filter((r) => (who === 'teams' ? r.t === id : r.p.includes(id)));
 	return rows.length ? Math.min(...rows.map((r) => r.rank)) : null;
 }
-/** Vergleicht zwei Punktgleiche über die gespielten Stechen, das erste mit unterschiedlichem Platz entscheidet. */
+/** Compares two entrants with equal points by the finished tie-breakers; the first one where they differ decides. */
 function breaks(c: Ctx, who: 'teams' | 'players', x: string, y: string): number {
 	for (const m of c.d.matches) {
 		if (!m.tiebreak || !isDone(m)) continue;
@@ -228,7 +231,7 @@ function breaks(c: Ctx, who: 'teams' | 'players', x: string, y: string): number 
 	return 0;
 }
 
-/** Wer nach allen Spielen punktgleich vorne liegt und noch kein Stechen hat: dafür kann man ein Stechen ansetzen. */
+/** Who is tied for first once all games are played and no tie-breaker has decided it: candidates for a tie-breaker. */
 export function tiedAtTop(c: Ctx): Standing[] {
 	const d = c.d;
 	if (!d.matches.length || !d.matches.every(isDone)) return [];
@@ -246,9 +249,20 @@ export function addTeam(d: TournamentData) {
 	while (c < 12 && d.teams.some((t) => t.color === c)) c++;
 	const reuse = c === 12;
 	if (reuse) c = d.teams.length % 12;
-	d.teams.push({ id: uid(), name: `Team ${COLORS[c][0]}${reuse ? ` ${Math.floor(d.teams.length / 12) + 1}` : ''}`, color: c, size: d.size });
+	d.teams.push({ id: uid(), name: L().teams.defaultName(colorName(c), reuse ? Math.floor(d.teams.length / 12) + 1 : 0), color: c, size: d.size, picture: null, saved: null });
 }
-/** Nimmt Spieler heraus, deren Team fehlt oder zu klein geworden ist. */
+/** Adds a team from the library with its usual players. Players already in another team move over. */
+export function addSavedTeam(d: TournamentData, s: SavedTeam) {
+	const id = uid();
+	d.teams.push({ id, name: s.name, color: s.color, size: Math.max(d.size, s.members.length), picture: s.picture, saved: s.id });
+	for (const p of s.members) {
+		const r = d.roster.find((x) => x.p === p);
+		if (r) r.team = id;
+		else d.roster.push({ p, team: id });
+	}
+	trim(d);
+}
+/** Removes players from teams that no longer exist or have become too small. */
 export function trim(d: TournamentData) {
 	const count: Record<string, number> = {};
 	for (const r of d.roster) {
