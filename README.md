@@ -85,6 +85,16 @@ Everything is stored in `data/turnier.db`. To back it up, stop the app and copy 
 
 ## Docker
 
+The easiest way is Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+The app then runs on port 3000 and restarts on its own after a reboot. The database is kept in the `data` volume, so it survives updates. To update, run `git pull` and then `docker compose up -d --build`. To use a different port, start it with `PORT=8080 docker compose up -d` or put `PORT=8080` in a `.env` file next to `compose.yaml`.
+
+Without Compose:
+
 ```bash
 docker build -t spieleturnier .
 docker run -p 3000:3000 -v spieleturnier:/data spieleturnier

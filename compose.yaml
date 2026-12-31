@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    image: spieleturnier
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # Largest request the server accepts; raise it if picture uploads fail.
+      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-4M}
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  data:

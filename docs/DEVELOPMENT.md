@@ -72,3 +72,11 @@ The language then appears in the settings, and browsers set to French get it by 
 docker build -t spieleturnier .
 docker run -p 3000:3000 -v spieleturnier:/data spieleturnier
 ```
+
+Or with Compose, which builds the same image and adds a named volume, a restart policy and a healthcheck:
+
+```bash
+docker compose up -d --build
+```
+
+`compose.yaml` reads `PORT` (host port, default 3000) and `BODY_SIZE_LIMIT` (default `4M`) from the environment or a `.env` file.
